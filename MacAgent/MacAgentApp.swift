@@ -6,7 +6,7 @@ struct MacAgentApp: App {
     @State private var state = AgentState()
 
     var body: some Scene {
-        MenuBarExtra("PhoneKeys", systemImage: state.accessibilityGranted ? "keyboard" : "keyboard.badge.exclamationmark") {
+        MenuBarExtra("PhoneKeys", systemImage: state.accessibilityGranted ? "keyboard" : "exclamationmark.triangle") {
             AgentMenu(state: state)
         }
     }
