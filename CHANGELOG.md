@@ -16,6 +16,32 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 0: project setup (branch `phase-0-setup`)
+
+### Built
+- `project.yml` (XcodeGen) defining two targets:
+  - `MacAgent`: macOS menu bar app (`LSUIElement`, non-sandboxed, hardened runtime)
+  - `PhoneKeysApp`: iPhone-only app with Local Network usage text and `_phonekeys._tcp` Bonjour service declared
+- `Packages/PhoneKeysShared`: `Message` enum (`hello`, `edit`, `key`, `caret`, `ping`) encoded as JSON with a `type` field, matching the roadmap protocol
+- Tests (Swift Testing): round-trip for every message, Persian text, ZWNJ preserved, unknown type rejected (all passing)
+- Placeholder UIs: menu bar menu on Mac, status screen on iPhone
+- Verified: both apps build; Mac app launches; iOS build signed with Personal Team
+
+### Plan added
+- Phase 0 checklist item: "iOS app runs on the iPhone" (pending: phone was not connected)
+
+### Decisions
+- XcodeGen generates the Xcode project; `.xcodeproj` is not committed
+- Minimum OS: iOS 26 / macOS 26; Swift 6 language mode
+- Bundle IDs: `com.rohamabootorabian.phonekeys.mac` and `com.rohamabootorabian.phonekeys.ios`
+- Signing: automatic, Personal Team `FMFYU33WPC`
+
+### Next
+- Run the iOS app on the iPhone, then merge `phase-0-setup` into `main`
+- Start Phase 1 (Mac text injection)
+
+---
+
 ## 2026-11-17 — Git repository
 
 ### Built

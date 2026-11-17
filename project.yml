@@ -1,0 +1,62 @@
+# XcodeGen spec. Regenerate the Xcode project with:  xcodegen
+# The generated PhoneKeys.xcodeproj is not committed.
+name: PhoneKeys
+
+options:
+  bundleIdPrefix: com.rohamabootorabian.phonekeys
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: FMFYU33WPC
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  PhoneKeysShared:
+    path: Packages/PhoneKeysShared
+
+targets:
+  MacAgent:
+    type: application
+    platform: macOS
+    sources: [MacAgent]
+    dependencies:
+      - package: PhoneKeysShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohamabootorabian.phonekeys.mac
+        PRODUCT_NAME: PhoneKeys
+        # Posting CGEvents to other apps requires a non-sandboxed app.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES            # menu bar only, no Dock icon
+        INFOPLIST_KEY_CFBundleDisplayName: PhoneKeys
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+
+  PhoneKeysApp:
+    type: application
+    platform: iOS
+    sources: [iOSApp]
+    dependencies:
+      - package: PhoneKeysShared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rohamabootorabian.phonekeys.ios
+        PRODUCT_NAME: PhoneKeys
+        TARGETED_DEVICE_FAMILY: "1"               # iPhone only
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PhoneKeys
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: PhoneKeys finds and connects to your Mac on the local network so you can type on it.
+    info:
+      path: iOSApp/Info.plist
+      properties:
+        NSBonjourServices: [_phonekeys._tcp]
