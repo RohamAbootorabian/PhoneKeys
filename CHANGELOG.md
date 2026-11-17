@@ -16,6 +16,34 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4a: pairing + encryption (branch `phase-4-security`)
+
+### Built
+- Shared: `PairingPayload` (QR URL `phonekeys://pair?v=1&mac=…&k=…`, random 256-bit key), `SecureTransport` (TLS 1.2 PSK, AES-256/128-GCM), `PairingKeyStore` (Keychain)
+- 8 new tests (42 total, all passing), including real loopback TLS tests: right key connects and delivers data; wrong key rejected; plaintext client's bytes never delivered
+- Mac: no listener until paired; menu "Pair iPhone…" shows a QR window (hidden once the phone connects); "Forget iPhone"; status shows 🔒
+- Mac: connections must finish the TLS handshake before they replace the active phone (closes a kick-off hole in the Phase 2 "newest wins" rule)
+- iPhone: pairing screen with VisionKit QR scanner; connects only to the paired Mac by name; "Unpair" in the status menu; "Pair again" button when rejected
+- iPhone: 5 s handshake timeout. On a key mismatch Network.framework silently retries other addresses instead of failing, so the app never saw an error and stayed on "Connecting…"
+- DEBUG-only `--test-psk` launch argument (both apps) for automated tests; never touches the Keychain
+- Verified end to end (Mac app + Simulator): right key → `authenticated` + `hello`; `nc` attacker → rejected (`bad protocol version`) while the phone stayed connected; wrong key → rejected (`bad MAC`) and the UI shows "Pair again"
+
+### Plan added
+- Phase 4 split into 4a (security), then reliability, accessory bar, latency + launch at login
+
+### Plan removed
+- **6-digit pairing code:** replaced by QR. A short code used directly as a key can be brute-forced offline by anyone who records the handshake; doing it safely needs a PAKE protocol.
+
+### Decisions
+- TLS 1.2 PSK cipher suites (PSK suites don't exist in TLS 1.3 in Network.framework)
+- Pairing a new phone rotates the key, which unpairs the old phone
+- Pairing state on iPhone: key in Keychain (`AfterFirstUnlockThisDeviceOnly`), Mac name in UserDefaults
+
+### Next
+- Pair the real iPhone, then Phase 4b (connection reliability)
+
+---
+
 ## 2026-11-17 — Phase 3 complete
 
 ### Built

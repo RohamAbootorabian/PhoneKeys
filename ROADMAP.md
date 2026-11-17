@@ -27,7 +27,8 @@ Type on the iPhone, text appears live on the Mac — as if the iPhone keyboard w
 | Topic | Decision | Why |
 |---|---|---|
 | Language | Swift on both sides | Native Apple APIs, lowest latency, one language |
-| Transport | Network.framework TCP, `noDelay`, peer-to-peer enabled | Sub-10 ms on LAN; works without shared router via AWDL |
+| Transport | Network.framework TCP + TLS 1.2 PSK, `noDelay`, peer-to-peer enabled | Encrypted + only the paired phone; sub-10 ms on LAN |
+| Pairing | QR code with a random 256-bit key, stored in Keychain | Key never crosses the network; a 6-digit code would be brute-forceable without a PAKE |
 | Discovery | Bonjour (`_phonekeys._tcp`) | No IPs or QR codes |
 | Text capture | `textView(_:shouldChangeTextIn:replacementText:)` | Gives exact range + replacement, so autocorrect, predictions, and swipe typing map correctly |
 | Text injection | `CGEventKeyboardSetUnicodeString` | Any Unicode (Persian, ZWNJ, emoji) regardless of Mac's input source |
@@ -109,11 +110,23 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 **Done when:** typing on the iPhone in Persian and English, including autocorrect and swipe typing, mirrors exactly on the Mac with no noticeable lag.
 
-### Phase 4 — Polish & reliability ⬜
+### Phase 4 — Polish & reliability 🟨
+
+Order: security → reliability → accessory bar → latency + launch at login.
+
+#### 4a. Security: pairing + encryption 🟨
+- [x] Pairing via QR code on the Mac (random 256-bit key, travels only through the camera)
+- [x] Key stored in the Keychain on both devices (iPhone: this device only, not synced)
+- [x] TLS 1.2 PSK (AES-GCM) for every connection; no plaintext listener at all
+- [x] Mac does not listen until a phone is paired; "Pair a New iPhone…" replaces the key; "Forget iPhone"
+- [x] New connection replaces the active one only after its handshake succeeds (unpaired devices can't kick the phone off)
+- [x] iPhone: QR scanner screen, "Unpair", "Pair again" when the Mac rejects it (5 s handshake timeout)
+- [x] Verified: loopback tests (right key / wrong key / plaintext), end-to-end with Simulator (right key connects, `nc` attacker rejected while phone stays connected, wrong key rejected and shown in UI)
+- [ ] Manual: pair the real iPhone by scanning the QR code, then type
+
+#### 4b–4d. Remaining
 - [ ] Accessory bar: Enter, Tab, Esc, arrows, ⌘A/C/V/Z
 - [ ] Auto-reconnect (Wi-Fi drops, app backgrounded, Mac sleeps)
-- [ ] Pairing: one-time code shown on Mac, entered on iPhone; reject unpaired devices
-- [ ] Encrypted connection (TLS-PSK from the pairing code)
 - [ ] Latency indicator (ping/pong)
 - [ ] Mac agent launches at login
 
@@ -135,4 +148,5 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 | Caret desync between phone buffer and Mac field (e.g. user clicks elsewhere on Mac) | Keep phone buffer short; "clear buffer" button; caret sync via arrows only |
 | iOS kills the connection when app backgrounds | Reconnect on foreground; keep app foreground while typing |
 | Free Apple ID: app expires every 7 days | Re-run from Xcode, or buy developer account |
-| Anyone on the same Wi-Fi could type on the Mac | Pairing + encryption in Phase 4; until then, use only on trusted networks |
+| Anyone on the same Wi-Fi could type on the Mac | ✅ Solved in Phase 4a: QR pairing + TLS-PSK |
+| Someone sees or photographs the pairing QR code | QR is shown only while pairing and hidden as soon as the phone connects; re-pair to rotate the key |

@@ -5,39 +5,44 @@ import PhoneKeysShared
 
 private let log = Logger(subsystem: "com.rohamabootorabian.phonekeys.mac", category: "server")
 
-/// TCP server: advertises itself via Bonjour, accepts one phone at a time,
-/// decodes NDJSON messages, and hands them to the injector.
+/// TLS-PSK server: advertises itself via Bonjour, accepts one paired phone at a
+/// time, decodes NDJSON messages, and hands them to the injector.
+///
+/// Only devices holding the pairing key complete the TLS handshake. A new
+/// connection replaces the current one only after its handshake succeeds, so
+/// an unpaired device can't kick the phone off.
 ///
 /// All Network callbacks run on the main queue, so state is main-actor isolated.
 @MainActor
 @Observable
 final class AgentServer {
     enum Status: Equatable {
+        case unpaired
         case stopped
         case listening
         case connected(device: String)
         case failed(String)
     }
 
-    private(set) var status: Status = .stopped
+    private(set) var status: Status = .unpaired
     /// Called for every message that should become keystrokes.
     var onMessage: ((Message) -> Void)?
 
+    private var psk: Data?
     private var listener: NWListener?
-    private var connection: NWConnection?
+    private var connection: NWConnection?             // the active, authenticated phone
+    private var pending: [ObjectIdentifier: NWConnection] = [:]   // handshakes in progress
     private var decoder = LineDecoder()
 
-    func start() {
-        guard listener == nil else { return }
-
-        let tcp = NWProtocolTCP.Options()
-        tcp.noDelay = true                       // send each keystroke immediately
-        let params = NWParameters(tls: nil, tcp: tcp)
-        params.includePeerToPeer = true          // allow AWDL (no shared router needed)
+    /// Starts (or restarts) listening with this pairing key.
+    func start(psk: Data) {
+        stop()
+        self.psk = psk
 
         let listener: NWListener
         do {
-            listener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: phoneKeysPort)!)
+            listener = try NWListener(using: SecureTransport.parameters(psk: psk),
+                                      on: NWEndpoint.Port(rawValue: phoneKeysPort)!)
         } catch {
             status = .failed("Can't listen on port \(phoneKeysPort): \(error.localizedDescription)")
             log.error("listener init failed: \(error.localizedDescription, privacy: .public)")
@@ -51,18 +56,31 @@ final class AgentServer {
             MainActor.assumeIsolated { self?.listenerStateChanged(state) }
         }
         listener.newConnectionHandler = { [weak self] conn in
-            MainActor.assumeIsolated { self?.accept(conn) }
+            MainActor.assumeIsolated { self?.handshake(conn) }
         }
         listener.start(queue: .main)
         self.listener = listener
     }
 
+    /// Restarts with the last key (e.g. after "Stop Server").
+    func resume() {
+        if let psk { start(psk: psk) } else { status = .unpaired }
+    }
+
     func stop() {
+        pending.values.forEach { $0.cancel() }
+        pending = [:]
         connection?.cancel()
         connection = nil
         listener?.cancel()
         listener = nil
-        status = .stopped
+        status = psk == nil ? .unpaired : .stopped
+    }
+
+    /// Forget the key entirely: no listening until paired again.
+    func unpair() {
+        psk = nil
+        stop()
     }
 
     // MARK: - Listener
@@ -70,28 +88,25 @@ final class AgentServer {
     private func listenerStateChanged(_ state: NWListener.State) {
         switch state {
         case .ready:
-            log.notice("listening on port \(phoneKeysPort, privacy: .public)")
+            log.notice("listening (TLS-PSK) on port \(phoneKeysPort, privacy: .public)")
             if connection == nil { status = .listening }
         case let .failed(error):
             log.error("listener failed: \(error.localizedDescription, privacy: .public)")
             status = .failed(error.localizedDescription)
             listener?.cancel()
             listener = nil
-        case .cancelled:
-            break
         default:
             break
         }
     }
 
-    // MARK: - Connection
+    // MARK: - Connections
 
-    /// Newest connection wins: a reconnecting phone replaces its stale connection.
-    private func accept(_ conn: NWConnection) {
-        log.notice("new connection from \(String(describing: conn.endpoint), privacy: .public)")
-        connection?.cancel()
-        connection = conn
-        decoder = LineDecoder()
+    /// Waits for the TLS handshake before the connection can affect anything.
+    private func handshake(_ conn: NWConnection) {
+        let id = ObjectIdentifier(conn)
+        pending[id] = conn
+        log.notice("handshake from \(String(describing: conn.endpoint), privacy: .public)")
 
         conn.stateUpdateHandler = { [weak self, weak conn] state in
             MainActor.assumeIsolated {
@@ -100,21 +115,43 @@ final class AgentServer {
             }
         }
         conn.start(queue: .main)
-        receive(on: conn)
     }
 
     private func connectionStateChanged(_ state: NWConnection.State, _ conn: NWConnection) {
-        guard conn === connection else { return }
+        let id = ObjectIdentifier(conn)
         switch state {
-        case .ready:
-            status = .connected(device: "unknown device")
-        case .failed, .cancelled:
-            log.notice("connection closed")
-            connection = nil
-            status = listener == nil ? .stopped : .listening
+        case .ready where pending[id] != nil:
+            // Handshake succeeded: this device has the key. It becomes the active phone.
+            pending[id] = nil
+            log.notice("authenticated connection from \(String(describing: conn.endpoint), privacy: .public)")
+            connection?.cancel()
+            connection = conn
+            decoder = LineDecoder()
+            status = .connected(device: "iPhone")
+            receive(on: conn)
+
+        case let .failed(error), let .waiting(error):
+            if pending.removeValue(forKey: id) != nil {
+                log.notice("rejected connection: \(error.localizedDescription, privacy: .public)")
+                conn.cancel()
+            } else if conn === connection {
+                log.notice("connection lost: \(error.localizedDescription, privacy: .public)")
+                closeActive()
+            }
+
+        case .cancelled:
+            pending[id] = nil
+            if conn === connection { closeActive() }
+
         default:
             break
         }
+    }
+
+    private func closeActive() {
+        connection?.cancel()
+        connection = nil
+        if listener != nil { status = .listening }
     }
 
     private func receive(on conn: NWConnection) {
@@ -125,7 +162,8 @@ final class AgentServer {
                     self.handle(self.decoder.append(data))
                 }
                 if isComplete || error != nil {
-                    conn.cancel()
+                    log.notice("connection closed")
+                    self.closeActive()
                 } else {
                     self.receive(on: conn)
                 }
@@ -150,7 +188,7 @@ final class AgentServer {
             guard version == phoneKeysProtocolVersion else {
                 log.error("protocol mismatch: phone v\(version), Mac v\(phoneKeysProtocolVersion)")
                 status = .failed("Protocol mismatch (phone v\(version), Mac v\(phoneKeysProtocolVersion))")
-                connection?.cancel()
+                closeActive()
                 return
             }
             log.notice("hello from \(device, privacy: .public)")

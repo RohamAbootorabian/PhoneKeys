@@ -63,6 +63,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: PhoneKeys finds and connects to your Mac on the local network so you can type on it.
+        INFOPLIST_KEY_NSCameraUsageDescription: PhoneKeys uses the camera once, to scan the pairing code shown on your Mac.
     info:
       path: iOSApp/Info.plist
       properties:
