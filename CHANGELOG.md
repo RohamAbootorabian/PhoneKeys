@@ -16,6 +16,17 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 0 complete
+
+### Built
+- iOS app confirmed running on the iPhone 16 Pro Max
+- Merged `phase-0-setup` into `main`
+
+### Next
+- Phase 1: Mac text injection
+
+---
+
 ## 2026-11-17 — Phase 0: project setup (branch `phase-0-setup`)
 
 ### Built
