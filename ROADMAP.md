@@ -31,7 +31,7 @@ Type on the iPhone, text appears live on the Mac — as if the iPhone keyboard w
 | Discovery | Bonjour (`_phonekeys._tcp`) | No IPs or QR codes |
 | Text capture | `textView(_:shouldChangeTextIn:replacementText:)` | Gives exact range + replacement, so autocorrect, predictions, and swipe typing map correctly |
 | Text injection | `CGEventKeyboardSetUnicodeString` | Any Unicode (Persian, ZWNJ, emoji) regardless of Mac's input source |
-| Wire format | Length-prefixed JSON messages (switch to binary only if needed) | Easy to debug |
+| Wire format | NDJSON: one JSON message per line, TCP port 47800 | Easy to debug; testable with `nc` |
 | Distribution | Xcode direct install (free Apple ID, re-sign every 7 days) | Paid account optional later |
 | Mac app sandbox | Non-sandboxed | Posting CGEvents requires it; personal use, not App Store |
 | Project file | XcodeGen (`project.yml`); `.xcodeproj` not committed | Readable config, clean diffs, no pbxproj merge conflicts |
@@ -85,11 +85,14 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 | Telegram / WhatsApp | | | | |
 | Terminal | | | | |
 
-### Phase 2 — Mac agent: networking ⬜
-- [ ] Network.framework listener, `noDelay`, peer-to-peer enabled
-- [ ] Bonjour advertising
-- [ ] Message framing + decoding → injector
-- [ ] Menu bar UI: status (listening / connected), device name, quit
+### Phase 2 — Mac agent: networking ✅
+- [x] Network.framework listener on port 47800, `noDelay`, peer-to-peer enabled
+- [x] Bonjour advertising (`_phonekeys._tcp`, Mac's name)
+- [x] NDJSON framing (`LineDecoder`, unit-tested) + decoding → injector
+- [x] `hello` handshake with protocol version check; newest connection replaces the old one
+- [x] Menu bar UI: status (waiting / connected + device name / error), start/stop server, filled icon when connected
+- [x] Verified automatically: Bonjour visible (`dns-sd`), port open, hello accepted, invalid line rejected, disconnect handled
+- [x] Manual: text sent with `nc` appears in TextEdit (user-reported)
 
 **Done when:** a test client (e.g. `nc` or a small Swift script) can send messages and text appears on the Mac.
 

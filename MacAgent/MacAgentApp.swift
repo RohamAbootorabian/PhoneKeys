@@ -6,7 +6,7 @@ struct MacAgentApp: App {
     @State private var state = AgentState()
 
     var body: some Scene {
-        MenuBarExtra("PhoneKeys", systemImage: state.accessibilityGranted ? "keyboard" : "exclamationmark.triangle") {
+        MenuBarExtra("PhoneKeys", systemImage: state.menuBarSymbol) {
             AgentMenu(state: state)
         }
     }
@@ -18,14 +18,33 @@ final class AgentState {
     var accessibilityGranted = Accessibility.isGranted
     var countdown: Int?
     let injector = TextInjector()
+    let server = AgentServer()
 
     init() {
+        server.onMessage = { [injector] message in injector.apply(message) }
+        server.start()
+
         // AXIsProcessTrusted is not observable, so poll it.
         Task { [weak self] in
             while let self {
                 self.accessibilityGranted = Accessibility.isGranted
                 try? await Task.sleep(for: .seconds(2))
             }
+        }
+    }
+
+    var menuBarSymbol: String {
+        if !accessibilityGranted { return "exclamationmark.triangle" }
+        if case .connected = server.status { return "keyboard.fill" }
+        return "keyboard"
+    }
+
+    var statusText: String {
+        switch server.status {
+        case .stopped: "Server stopped"
+        case .listening: "Waiting for iPhone… (port \(phoneKeysPort))"
+        case let .connected(device): "Connected: \(device)"
+        case let .failed(reason): "Error: \(reason)"
         }
     }
 
@@ -46,8 +65,14 @@ struct AgentMenu: View {
     let state: AgentState
 
     var body: some View {
-        Text("PhoneKeys — not connected")
+        Text(state.statusText)
         Text("Protocol v\(phoneKeysProtocolVersion)").foregroundStyle(.secondary)
+        switch state.server.status {
+        case .stopped, .failed:
+            Button("Start Server") { state.server.start() }
+        case .listening, .connected:
+            Button("Stop Server") { state.server.stop() }
+        }
         Divider()
 
         if state.accessibilityGranted {
