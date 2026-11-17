@@ -114,7 +114,7 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 Order: security → reliability → accessory bar → latency + launch at login.
 
-#### 4a. Security: pairing + encryption 🟨
+#### 4a. Security: pairing + encryption ✅
 - [x] Pairing via QR code on the Mac (random 256-bit key, travels only through the camera)
 - [x] Key stored in the Keychain on both devices (iPhone: this device only, not synced)
 - [x] TLS 1.2 PSK (AES-GCM) for every connection; no plaintext listener at all
@@ -122,7 +122,7 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] New connection replaces the active one only after its handshake succeeds (unpaired devices can't kick the phone off)
 - [x] iPhone: QR scanner screen, "Unpair", "Pair again" when the Mac rejects it (5 s handshake timeout)
 - [x] Verified: loopback tests (right key / wrong key / plaintext), end-to-end with Simulator (right key connects, `nc` attacker rejected while phone stays connected, wrong key rejected and shown in UI)
-- [ ] Manual: pair the real iPhone by scanning the QR code, then type
+- [x] Manual: real iPhone paired by QR and typing works (user-reported)
 
 #### 4b–4d. Remaining
 - [ ] Accessory bar: Enter, Tab, Esc, arrows, ⌘A/C/V/Z

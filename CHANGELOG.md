@@ -16,6 +16,17 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4a complete
+
+### Built
+- Real iPhone paired by scanning the QR code; encrypted typing works (user-reported)
+- Merged `phase-4-security` into `main`
+
+### Next
+- Phase 4b: connection reliability
+
+---
+
 ## 2026-11-17 — Phase 4a: pairing + encryption (branch `phase-4-security`)
 
 ### Built
