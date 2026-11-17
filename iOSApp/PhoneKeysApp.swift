@@ -24,6 +24,14 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     StatusBar(link: link, onClear: { clearToken += 1 }, onUnpair: unpair)
                     Divider()
+                    if !link.isConnected {
+                        Label("Not connected: typing isn't sent to the Mac", systemImage: "wifi.slash")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(.red)
+                    }
                     MirrorTextView(
                         onMessages: { link.send($0) },
                         clearToken: clearToken,
@@ -45,7 +53,11 @@ struct ContentView: View {
             if let pairing { link.start(pairing: pairing) }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { link.ensureConnected() }
+            switch phase {
+            case .active: link.enterForeground()
+            case .background: link.enterBackground()
+            default: break
+            }
         }
     }
 
@@ -91,10 +103,17 @@ struct StatusBar: View {
 
             Spacer()
 
-            if case .rejected = link.status {
+            switch link.status {
+            case .rejected:
                 Button("Pair again", action: onUnpair)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
+            case .unreachable:
+                Button("Pair again", action: onUnpair)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            default:
+                EmptyView()
             }
 
             Button(action: onClear) {
@@ -112,17 +131,24 @@ struct StatusBar: View {
         case .idle: "Not connected"
         case let .searching(name): "Looking for \(name)…"
         case let .connecting(name): "Connecting to \(name)…"
-        case let .connected(name): "🔒 \(name)"
+        case let .connected(name):
+            if let ms = latencyMilliseconds { "🔒 \(name) · \(ms) ms" } else { "🔒 \(name)" }
         case let .lost(name): "Lost connection to \(name). Retrying…"
         case let .rejected(name): "\(name) didn't accept this iPhone. If you paired again on the Mac, tap Pair again."
+        case let .unreachable(name): "Can't reach \(name). Is it awake? Retrying…"
         case let .failed(reason): reason
         }
     }
 
+    private var latencyMilliseconds: Int? {
+        guard let l = link.latency else { return nil }
+        return Int((Double(l.components.attoseconds) / 1e15).rounded()) + Int(l.components.seconds) * 1000
+    }
+
     private var color: Color {
         switch link.status {
-        case .connected: .green
-        case .connecting, .searching, .lost, .idle: .orange
+        case .connected: (latencyMilliseconds ?? 0) > 100 ? .yellow : .green
+        case .connecting, .searching, .lost, .idle, .unreachable: .orange
         case .rejected, .failed: .red
         }
     }

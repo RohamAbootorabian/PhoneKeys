@@ -46,6 +46,18 @@ final class AgentState {
             server.start(psk: key)
         }
 
+        // After sleep, network interfaces come back and Bonjour must re-register:
+        // restart the listener so the phone finds the Mac again quickly.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isPaired else { return }
+                log.notice("woke from sleep; restarting server")
+                self.server.resume()
+            }
+        }
+
         // AXIsProcessTrusted is not observable, so poll it.
         Task { [weak self] in
             while let self {

@@ -26,7 +26,7 @@ public struct KeystrokePlanner: Sendable {
             return [.key(key, mods: mods)]
         case let .caret(dx):
             return Array(repeating: .key(dx < 0 ? .left : .right, mods: []), count: abs(dx))
-        case .hello, .ping:
+        case .hello, .ping, .pong:
             return []
         }
     }

@@ -9,8 +9,10 @@ private let log = Logger(subsystem: "com.rohamabootorabian.phonekeys.mac", categ
 /// time, decodes NDJSON messages, and hands them to the injector.
 ///
 /// Only devices holding the pairing key complete the TLS handshake. A new
-/// connection replaces the current one only after its handshake succeeds, so
-/// an unpaired device can't kick the phone off.
+/// connection replaces the current one only after its handshake succeeds AND
+/// it sends `hello`, so an unpaired device can't kick the phone off, and the
+/// phone's parallel IPv4/IPv6 attempts (only one of which it keeps) don't
+/// replace each other.
 ///
 /// All Network callbacks run on the main queue, so state is main-actor isolated.
 @MainActor
@@ -32,7 +34,15 @@ final class AgentServer {
     private var listener: NWListener?
     private var connection: NWConnection?             // the active, authenticated phone
     private var pending: [ObjectIdentifier: NWConnection] = [:]   // handshakes in progress
+    /// Authenticated (TLS ok) but no `hello` yet. Each has its own decoder.
+    private var candidates: [ObjectIdentifier: (conn: NWConnection, decoder: LineDecoder)] = [:]
     private var decoder = LineDecoder()
+    private var lastReceived = ContinuousClock.now
+    private var watchdog: Task<Void, Never>?
+
+    /// The phone pings every 2 s. If nothing arrives for this long, the
+    /// connection is dead (phone asleep, out of range, Wi-Fi changed).
+    private static let idleLimit: Duration = .seconds(8)
 
     /// Starts (or restarts) listening with this pairing key.
     func start(psk: Data) {
@@ -70,6 +80,8 @@ final class AgentServer {
     func stop() {
         pending.values.forEach { $0.cancel() }
         pending = [:]
+        candidates.values.forEach { $0.conn.cancel() }
+        candidates = [:]
         connection?.cancel()
         connection = nil
         listener?.cancel()
@@ -121,18 +133,23 @@ final class AgentServer {
         let id = ObjectIdentifier(conn)
         switch state {
         case .ready where pending[id] != nil:
-            // Handshake succeeded: this device has the key. It becomes the active phone.
+            // Handshake succeeded: this device has the key. It becomes the
+            // active phone once it says hello.
             pending[id] = nil
             log.notice("authenticated connection from \(String(describing: conn.endpoint), privacy: .public)")
-            connection?.cancel()
-            connection = conn
-            decoder = LineDecoder()
-            status = .connected(device: "iPhone")
-            receive(on: conn)
+            candidates[id] = (conn, LineDecoder())
+            receiveHello(on: conn)
+            Task { [weak self, weak conn] in
+                try? await Task.sleep(for: .seconds(5))
+                guard let self, let conn, self.candidates.removeValue(forKey: ObjectIdentifier(conn)) != nil else { return }
+                conn.cancel()    // never said hello (e.g. the phone kept another attempt)
+            }
 
         case let .failed(error), let .waiting(error):
-            if pending.removeValue(forKey: id) != nil {
-                log.notice("rejected connection: \(error.localizedDescription, privacy: .public)")
+            if candidates.removeValue(forKey: id) != nil {
+                conn.cancel()
+            } else if pending.removeValue(forKey: id) != nil {
+                log.notice("connection attempt failed (wrong key, not TLS, or abandoned by the phone): \(error.localizedDescription, privacy: .public)")
                 conn.cancel()
             } else if conn === connection {
                 log.notice("connection lost: \(error.localizedDescription, privacy: .public)")
@@ -141,6 +158,7 @@ final class AgentServer {
 
         case .cancelled:
             pending[id] = nil
+            candidates[id] = nil
             if conn === connection { closeActive() }
 
         default:
@@ -149,9 +167,63 @@ final class AgentServer {
     }
 
     private func closeActive() {
+        watchdog?.cancel()
+        watchdog = nil
         connection?.cancel()
         connection = nil
         if listener != nil { status = .listening }
+    }
+
+    private func send(_ message: Message) {
+        guard let connection, let data = try? LineFraming.encode(message) else { return }
+        connection.send(content: data, completion: .idempotent)
+    }
+
+    private func startWatchdog(for conn: NWConnection) {
+        watchdog?.cancel()
+        watchdog = Task { [weak self, weak conn] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, let conn, conn === self.connection else { return }
+                if ContinuousClock.now - self.lastReceived > Self.idleLimit {
+                    log.notice("no data for \(Self.idleLimit, privacy: .public); closing dead connection")
+                    self.closeActive()
+                    return
+                }
+            }
+        }
+    }
+
+    /// Reads from an authenticated candidate until its `hello` arrives, then promotes it.
+    private func receiveHello(on conn: NWConnection) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self, weak conn] data, _, isComplete, error in
+            MainActor.assumeIsolated {
+                guard let self, let conn, var candidate = self.candidates[ObjectIdentifier(conn)] else { return }
+                let outputs = data.map { candidate.decoder.append($0) } ?? []
+                self.candidates[ObjectIdentifier(conn)] = candidate
+
+                if let i = outputs.firstIndex(where: { if case .message(.hello) = $0 { true } else { false } }) {
+                    self.candidates[ObjectIdentifier(conn)] = nil
+                    self.promote(conn, decoder: candidate.decoder)
+                    self.handle(Array(outputs[i...]))       // the hello itself + anything after it
+                    if isComplete || error != nil { self.closeActive() } else { self.receive(on: conn) }
+                } else if isComplete || error != nil {
+                    self.candidates[ObjectIdentifier(conn)] = nil
+                    conn.cancel()
+                } else {
+                    self.receiveHello(on: conn)
+                }
+            }
+        }
+    }
+
+    private func promote(_ conn: NWConnection, decoder: LineDecoder) {
+        connection?.cancel()
+        connection = conn
+        self.decoder = decoder
+        status = .connected(device: "iPhone")
+        lastReceived = .now
+        startWatchdog(for: conn)
     }
 
     private func receive(on conn: NWConnection) {
@@ -159,6 +231,7 @@ final class AgentServer {
             MainActor.assumeIsolated {
                 guard let self, let conn, conn === self.connection else { return }
                 if let data, !data.isEmpty {
+                    self.lastReceived = .now
                     self.handle(self.decoder.append(data))
                 }
                 if isComplete || error != nil {
@@ -194,7 +267,9 @@ final class AgentServer {
             log.notice("hello from \(device, privacy: .public)")
             status = .connected(device: device)
         case .ping:
-            log.debug("ping")
+            send(.pong)
+        case .pong:
+            break
         default:
             // Typed text is never logged.
             onMessage?(message)

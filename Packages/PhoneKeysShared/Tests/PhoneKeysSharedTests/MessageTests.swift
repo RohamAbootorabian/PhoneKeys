@@ -15,6 +15,7 @@ import Testing
         .key("c", mods: [.cmd]),
         .caret(dx: -2),
         .ping,
+        .pong,
     ])
     func roundTrips(_ m: Message) throws {
         #expect(try roundTrip(m) == m)
