@@ -16,6 +16,27 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 3: iPhone live typing (branch `phase-3-iphone`)
+
+### Built
+- `TextMirror` in the shared package: tracks the Mac's text and caret (in Characters); on each phone change computes a minimal common-prefix/suffix diff, using the text view's replaced range only to disambiguate (e.g. typing "a" inside "aa")
+- 13 new tests (34 total, all passing), including a randomized test of 200 × 30 edits with Persian, emoji, ZWNJ, and newlines checked against a simulated Mac text field
+- iOS `MacLink`: NWBrowser (Bonjour, peer-to-peer) + NWConnection (`noDelay`), hello on connect, 1 s retry, detects Mac closing the connection, remembers the selected Mac
+- iOS `MirrorTextView`: UITextView wrapper; sends caret + edit messages; ignores marked text until committed; phone selections are not mirrored
+- iOS UI: status bar (green/orange/red dot, Mac name, Mac picker menu), Clear button
+- Verified in Simulator (headless): app discovers the Mac, connects, Mac logs `hello from iPhone 17 Pro`
+- Installed on the iPhone with `devicectl`
+
+### Decisions
+- Units are Characters (grapheme clusters), matching one Backspace / one arrow key on the Mac
+- On every new connection the phone buffer is cleared, since the Mac's state is unknown
+- Simulator end-to-end typing is avoided: the Mac would inject keys into the Simulator and loop back
+
+### Next
+- Manual typing test on the iPhone, then fill in the Phase 1 test matrix with real phone typing
+
+---
+
 ## 2026-11-17 — Phase 2 complete
 
 ### Built

@@ -96,12 +96,16 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 **Done when:** a test client (e.g. `nc` or a small Swift script) can send messages and text appears on the Mac.
 
-### Phase 3 — iPhone app: live typing ⬜
-- [ ] Full-screen text view, keyboard auto-shown
-- [ ] Bonjour browse + connect to Mac
-- [ ] Map every text change to an `edit` message
-- [ ] Caret movement → `caret` messages
-- [ ] "Clear phone buffer" button (clears phone only, not Mac)
+### Phase 3 — iPhone app: live typing 🟨
+- [x] `TextMirror` (shared, unit-tested incl. 6,000 random edits): phone text → minimal caret/edit messages
+- [x] Full-screen `UITextView`, keyboard auto-shown, natural (RTL/LTR) alignment
+- [x] Bonjour browse + connect to Mac; remembers the chosen Mac; Mac picker when several are found
+- [x] Map every text change to `caret` + `edit` messages (marked text waits until committed)
+- [x] Caret movement → `caret` messages (selections are not mirrored)
+- [x] "Clear" button (clears phone only, not Mac); buffer also resets on every new connection
+- [x] Basic reconnect (1 s retry, on foreground)
+- [x] Verified in Simulator: Bonjour discovery, connect, hello handshake
+- [ ] Manual: real typing on the iPhone (Persian + English, autocorrect, swipe, caret moves)
 
 **Done when:** typing on the iPhone in Persian and English, including autocorrect and swipe typing, mirrors exactly on the Mac with no noticeable lag.
 
