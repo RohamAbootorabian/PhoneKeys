@@ -85,14 +85,14 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 | Telegram / WhatsApp | | | | |
 | Terminal | | | | |
 
-### Phase 2 — Mac agent: networking 🟨
+### Phase 2 — Mac agent: networking ✅
 - [x] Network.framework listener on port 47800, `noDelay`, peer-to-peer enabled
 - [x] Bonjour advertising (`_phonekeys._tcp`, Mac's name)
 - [x] NDJSON framing (`LineDecoder`, unit-tested) + decoding → injector
 - [x] `hello` handshake with protocol version check; newest connection replaces the old one
 - [x] Menu bar UI: status (waiting / connected + device name / error), start/stop server, filled icon when connected
 - [x] Verified automatically: Bonjour visible (`dns-sd`), port open, hello accepted, invalid line rejected, disconnect handled
-- [ ] Manual: text sent with `nc` appears in TextEdit
+- [x] Manual: text sent with `nc` appears in TextEdit (user-reported)
 
 **Done when:** a test client (e.g. `nc` or a small Swift script) can send messages and text appears on the Mac.
 

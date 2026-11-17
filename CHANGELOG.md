@@ -16,6 +16,17 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 2 complete
+
+### Built
+- Manual network test passed: `nc` → Mac agent → TextEdit (`سلام from the network 👋`)
+- Merged `phase-2-networking` into `main`
+
+### Next
+- Phase 3: iPhone app with live typing
+
+---
+
 ## 2026-11-17 — Phase 2: Mac networking (branch `phase-2-networking`)
 
 ### Built
