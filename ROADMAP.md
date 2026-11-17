@@ -131,11 +131,12 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Retry backoff 0.3 → 0.6 → 1.2 → 2 → 3 s; immediate retry when the Mac reappears on Bonjour
 - [x] iPhone disconnects cleanly in background, reconnects instantly on foreground
 - [x] iPhone reconnects on network path change (Wi-Fi switch) and when the connection becomes non-viable
-- [x] Mac restarts the server after wake from sleep
+- [x] Mac re-opens the listener after wake only if it died; a failed listener retries every 1 s; port reuse enabled (fixes "no reconnect after lid close")
 - [x] Offline banner: "Not connected: typing isn't sent to the Mac"
 - [x] Separate "Can't reach Mac (asleep?)" state vs "Mac didn't accept this iPhone"
 - [x] Verified with Simulator: Mac crash (reconnect ~1 s after restart), Mac frozen (detected in 5 s, reconnect 0.5 s after resume), background/foreground (reconnect in 34 ms)
-- [ ] Manual: a day of normal use (sleep/wake, Wi-Fi changes, locking the phone)
+- [x] Manual: lock/unlock phone ✅, switch apps ✅ (user-reported)
+- [ ] Manual: close/open Mac lid (retest after fix), Wi-Fi off/on
 
 #### 4c. Accessory bar ⬜
 - [ ] Accessory bar: Esc, Tab, arrows, ⌘A/C/V/Z (clears the phone buffer after keys that change the Mac's state)

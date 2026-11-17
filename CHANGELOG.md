@@ -16,6 +16,29 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Fix: no reconnect after closing the Mac lid
+
+### Problem (user-reported)
+- After closing and opening the lid, the iPhone never reconnected.
+- Mac log: `woke from sleep; restarting server` → `listener failed: Address already in use`. The wake handler cancelled the listener and immediately bound a new one; the old socket still held port 47800, the new listener failed, and nothing retried. Nothing listened until "Start Server" was clicked by hand.
+
+### Built
+- Wake handler no longer restarts a healthy listener (it survives sleep); it only re-opens one that is gone (`ensureListening`)
+- Listener failures now retry every 1 s for as long as the server should be running
+- `allowLocalEndpointReuse` (SO_REUSEADDR) on the listener
+- Verified: with the port held by another process, the agent retried every second and was listening 1 s after the port was released
+
+### Decisions
+- My original wake-restart (Phase 4b) was unnecessary and caused this bug; removed rather than patched
+
+### Also confirmed (user-reported)
+- Lock/unlock iPhone ✅, switch apps and come back ✅
+
+### Next
+- User retests lid close/open and Wi-Fi off/on
+
+---
+
 ## 2026-11-17 — Phase 4b: connection reliability (branch `phase-4-reliability`)
 
 ### Built

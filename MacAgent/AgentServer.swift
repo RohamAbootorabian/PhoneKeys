@@ -44,18 +44,34 @@ final class AgentServer {
     /// connection is dead (phone asleep, out of range, Wi-Fi changed).
     private static let idleLimit: Duration = .seconds(8)
 
+    /// True while the user wants the server running (paired and not stopped).
+    /// A failed listener is retried for as long as this is true.
+    private var wantsListening = false
+    private var restartTask: Task<Void, Never>?
+
     /// Starts (or restarts) listening with this pairing key.
     func start(psk: Data) {
         stop()
         self.psk = psk
+        wantsListening = true
+        openListener()
+    }
+
+    private func openListener() {
+        guard wantsListening, listener == nil, let psk else { return }
+        restartTask?.cancel()
+
+        let params = SecureTransport.parameters(psk: psk)
+        // A just-closed listener can hold the port for a moment; allow re-binding.
+        params.allowLocalEndpointReuse = true
 
         let listener: NWListener
         do {
-            listener = try NWListener(using: SecureTransport.parameters(psk: psk),
-                                      on: NWEndpoint.Port(rawValue: phoneKeysPort)!)
+            listener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: phoneKeysPort)!)
         } catch {
             status = .failed("Can't listen on port \(phoneKeysPort): \(error.localizedDescription)")
-            log.error("listener init failed: \(error.localizedDescription, privacy: .public)")
+            log.error("listener init failed: \(error.localizedDescription, privacy: .public); retrying")
+            scheduleListenerRestart()
             return
         }
 
@@ -77,7 +93,16 @@ final class AgentServer {
         if let psk { start(psk: psk) } else { status = .unpaired }
     }
 
+    /// Re-opens the listener only if it is gone (e.g. failed during sleep).
+    /// A healthy listener survives sleep, so it is left alone.
+    func ensureListening() {
+        if wantsListening, listener == nil { openListener() }
+    }
+
     func stop() {
+        wantsListening = false
+        restartTask?.cancel()
+        restartTask = nil
         pending.values.forEach { $0.cancel() }
         pending = [:]
         candidates.values.forEach { $0.conn.cancel() }
@@ -103,12 +128,22 @@ final class AgentServer {
             log.notice("listening (TLS-PSK) on port \(phoneKeysPort, privacy: .public)")
             if connection == nil { status = .listening }
         case let .failed(error):
-            log.error("listener failed: \(error.localizedDescription, privacy: .public)")
+            log.error("listener failed: \(error.localizedDescription, privacy: .public); retrying")
             status = .failed(error.localizedDescription)
             listener?.cancel()
             listener = nil
+            scheduleListenerRestart()
         default:
             break
+        }
+    }
+
+    private func scheduleListenerRestart() {
+        restartTask?.cancel()
+        restartTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.openListener()
         }
     }
 

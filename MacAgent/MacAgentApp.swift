@@ -46,15 +46,15 @@ final class AgentState {
             server.start(psk: key)
         }
 
-        // After sleep, network interfaces come back and Bonjour must re-register:
-        // restart the listener so the phone finds the Mac again quickly.
+        // After sleep: the listener normally survives, so only re-open it if it
+        // died. (Restarting a healthy one raced the old socket for the port.)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.isPaired else { return }
-                log.notice("woke from sleep; restarting server")
-                self.server.resume()
+                log.notice("woke from sleep; checking server")
+                self.server.ensureListening()
             }
         }
 
