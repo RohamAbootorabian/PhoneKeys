@@ -76,14 +76,14 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 #### Phase 1 test matrix
 
-| App | Chunked | Per-char | Phone edits | Multiline |
-|---|---|---|---|---|
-| TextEdit | ✅ | ✅ | ✅ | ✅ |
-| Notes | | | | |
-| VS Code | | | | |
-| Chrome (e.g. Google Docs or a text area) | | | | |
-| Telegram / WhatsApp | | | | |
-| Terminal | | | | |
+| App | Menu tests (Phase 1) | Real iPhone typing (Phase 3) |
+|---|---|---|
+| TextEdit | ✅ | ✅ |
+| Notes | | ✅ |
+| VS Code | | ✅ |
+| Chrome | | ✅ |
+| Telegram | | ✅ |
+| Terminal | | not tested |
 
 ### Phase 2 — Mac agent: networking ✅
 - [x] Network.framework listener on port 47800, `noDelay`, peer-to-peer enabled
@@ -96,12 +96,16 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 **Done when:** a test client (e.g. `nc` or a small Swift script) can send messages and text appears on the Mac.
 
-### Phase 3 — iPhone app: live typing ⬜
-- [ ] Full-screen text view, keyboard auto-shown
-- [ ] Bonjour browse + connect to Mac
-- [ ] Map every text change to an `edit` message
-- [ ] Caret movement → `caret` messages
-- [ ] "Clear phone buffer" button (clears phone only, not Mac)
+### Phase 3 — iPhone app: live typing ✅
+- [x] `TextMirror` (shared, unit-tested incl. 6,000 random edits): phone text → minimal caret/edit messages
+- [x] Full-screen `UITextView`, keyboard auto-shown, natural (RTL/LTR) alignment
+- [x] Bonjour browse + connect to Mac; remembers the chosen Mac; Mac picker when several are found
+- [x] Map every text change to `caret` + `edit` messages (marked text waits until committed)
+- [x] Caret movement → `caret` messages (selections are not mirrored)
+- [x] "Clear" button (clears phone only, not Mac); buffer also resets on every new connection
+- [x] Basic reconnect (1 s retry, on foreground)
+- [x] Verified in Simulator: Bonjour discovery, connect, hello handshake
+- [x] Manual: real typing on the iPhone in VS Code, Chrome, Notes, Telegram (user-reported)
 
 **Done when:** typing on the iPhone in Persian and English, including autocorrect and swipe typing, mirrors exactly on the Mac with no noticeable lag.
 
