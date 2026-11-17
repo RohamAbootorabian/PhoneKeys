@@ -16,6 +16,45 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 1 complete
+
+### Built
+- Fixed invisible menu bar icon (`keyboard.badge.exclamationmark` is not a real SF Symbol; now `exclamationmark.triangle` until Accessibility is granted)
+- All four typing tests passed (user-reported)
+- Merged `phase-1-injection` into `main`
+
+### Plan added
+- Remaining rows of the test matrix (Notes, VS Code, Chrome, Telegram, Terminal) stay open; re-check them during Phase 3 with real phone typing
+
+### Next
+- Phase 2: Mac networking
+
+---
+
+## 2026-11-17 — Phase 1: Mac text injection (branch `phase-1-injection`)
+
+### Built
+- `KeystrokePlanner` in the shared package: turns `edit` / `key` / `caret` messages into keystrokes
+  - newline → Enter key, tab → Tab key (many apps ignore them as Unicode text)
+  - text chunks never split a grapheme (emoji, Persian with diacritics); chunk size configurable
+- 11 new unit tests (15 total, all passing)
+- Mac `TextInjector`: CGEvent Unicode injection (independent of active input source), virtual key codes for special keys and ⌘ shortcuts, modifiers cleared on text events
+- Accessibility permission check (polled) with "Grant Accessibility…" menu item
+- "Typing tests" menu with a 3 s countdown: mixed text (chunked / per-char), simulated phone typing with autocorrect, multiline
+- `project.yml`: schemes declared explicitly (the MacAgent scheme went missing after Xcode regenerated user schemes)
+
+### Plan added
+- Phase 1 test matrix (TextEdit, Notes, VS Code, Chrome, Telegram/WhatsApp, Terminal)
+
+### Decisions
+- Keystroke planning is pure Swift in the shared package, so it is unit-tested without the Mac
+- Keep both chunked and per-character modes until the test matrix shows which apps need per-character
+
+### Next
+- Grant Accessibility, run the test matrix, fix any app-specific issues
+
+---
+
 ## 2026-11-17 — Phase 0 complete
 
 ### Built

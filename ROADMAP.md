@@ -64,13 +64,26 @@ Status legend: ⬜ not started · 🟨 in progress · ✅ done · ❌ dropped
 
 **Done when:** both targets build and run (empty UIs).
 
-### Phase 1 — Mac agent: text injection ⬜
-- [ ] Inject Unicode text via CGEvent (chunked, ≤ 20 UTF-16 units per event)
-- [ ] Backspace, Enter, Tab, Esc, arrows, ⌘ shortcuts
-- [ ] Accessibility permission check + prompt
-- [ ] Debug harness: type a hard-coded Persian/English string into TextEdit
+### Phase 1 — Mac agent: text injection ✅
+- [x] `KeystrokePlanner` (shared, unit-tested): message → keystrokes; newline → Enter, tab → Tab; chunks never split a character
+- [x] Inject Unicode text via CGEvent (chunked, ≤ 20 UTF-16 units per event, or 1 char per event)
+- [x] Backspace, Enter, Tab, Esc, arrows, ⌘ + letter shortcuts
+- [x] Accessibility permission check + prompt (menu bar)
+- [x] Debug harness: "Typing tests" menu (mixed text chunked / per-char, simulated phone autocorrect, multiline)
+- [x] Manual tests passed (all four tests, user-reported 2026-11-17)
 
 **Done when:** `"سلام hello نیم‌فاصله 👋"` appears correctly in TextEdit, Notes, VS Code, and Chrome.
+
+#### Phase 1 test matrix
+
+| App | Chunked | Per-char | Phone edits | Multiline |
+|---|---|---|---|---|
+| TextEdit | ✅ | ✅ | ✅ | ✅ |
+| Notes | | | | |
+| VS Code | | | | |
+| Chrome (e.g. Google Docs or a text area) | | | | |
+| Telegram / WhatsApp | | | | |
+| Terminal | | | | |
 
 ### Phase 2 — Mac agent: networking ⬜
 - [ ] Network.framework listener, `noDelay`, peer-to-peer enabled

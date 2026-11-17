@@ -26,6 +26,7 @@ targets:
     type: application
     platform: macOS
     sources: [MacAgent]
+    scheme: {}
     dependencies:
       - package: PhoneKeysShared
     settings:
@@ -44,6 +45,7 @@ targets:
     type: application
     platform: iOS
     sources: [iOSApp]
+    scheme: {}
     dependencies:
       - package: PhoneKeysShared
     settings:
