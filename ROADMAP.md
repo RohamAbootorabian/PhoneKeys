@@ -136,7 +136,8 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Separate "Can't reach Mac (asleep?)" state vs "Mac didn't accept this iPhone"
 - [x] Verified with Simulator: Mac crash (reconnect ~1 s after restart), Mac frozen (detected in 5 s, reconnect 0.5 s after resume), background/foreground (reconnect in 34 ms)
 - [x] Manual: lock/unlock phone ✅, switch apps ✅ (user-reported)
-- [ ] Manual: close/open Mac lid (retest after fix), Wi-Fi off/on
+- [x] Manual: close/open Mac lid after fix ✅ (user-reported)
+- [ ] Manual: Wi-Fi off/on on the iPhone
 
 #### 4c. Accessory bar ⬜
 - [ ] Accessory bar: Esc, Tab, arrows, ⌘A/C/V/Z (clears the phone buffer after keys that change the Mac's state)

@@ -34,8 +34,11 @@ Entry format:
 ### Also confirmed (user-reported)
 - Lock/unlock iPhone ✅, switch apps and come back ✅
 
+### Retest
+- Lid close/open after the fix: iPhone reconnected on its own ✅ (user-reported)
+
 ### Next
-- User retests lid close/open and Wi-Fi off/on
+- User tests Wi-Fi off/on
 
 ---
 
