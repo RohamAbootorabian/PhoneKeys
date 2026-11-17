@@ -16,6 +16,18 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 3 complete
+
+### Built
+- Real iPhone typing verified in VS Code, Chrome, Notes, and Telegram (user-reported)
+- Test matrix updated; Terminal still untested
+- Merged `phase-3-iphone` into `main`
+
+### Next
+- Plan and start Phase 4 (polish & reliability)
+
+---
+
 ## 2026-11-17 — Phase 3: iPhone live typing (branch `phase-3-iphone`)
 
 ### Built
