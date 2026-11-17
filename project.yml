@@ -40,6 +40,11 @@ targets:
         INFOPLIST_KEY_LSUIElement: YES            # menu bar only, no Dock icon
         INFOPLIST_KEY_CFBundleDisplayName: PhoneKeys
         INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: PhoneKeys listens on the local network so your iPhone can type on this Mac.
+    info:
+      path: MacAgent/Info.plist
+      properties:
+        NSBonjourServices: [_phonekeys._tcp]
 
   PhoneKeysApp:
     type: application

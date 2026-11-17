@@ -16,6 +16,31 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 2: Mac networking (branch `phase-2-networking`)
+
+### Built
+- `LineFraming` / `LineDecoder` in the shared package: NDJSON framing, handles split chunks (even mid-UTF-8), CRLF, blank lines, invalid lines, and oversized lines (1 MB cap)
+- 6 new unit tests (21 total, all passing)
+- `AgentServer` (Mac): NWListener on TCP 47800, `noDelay`, peer-to-peer, Bonjour `_phonekeys._tcp` named after the Mac
+  - `hello` handshake with protocol version check
+  - one connection at a time; a new connection replaces the old one
+  - logs connection events via OSLog (`com.rohamabootorabian.phonekeys.mac`); typed text is never logged
+- Menu: connection status, start/stop server, icon fills when a phone is connected
+- Mac Info.plist: Local Network usage text + Bonjour service
+- Verified: Bonjour advertisement seen with `dns-sd`, port listening, hello accepted, invalid line rejected, disconnect handled
+
+### Plan removed
+- **Length-prefixed framing:** replaced by NDJSON (one JSON per line). JSON escapes newlines inside strings, so it's equally safe, and it can be tested with plain `nc`.
+
+### Decisions
+- Fixed port 47800 (in addition to Bonjour) for easy manual testing
+- Security note: until Phase 4 pairing, any device on the same network can type on the Mac. Use "Stop Server" on untrusted networks.
+
+### Next
+- Manual `nc` test into TextEdit, then merge and start Phase 3 (iPhone app)
+
+---
+
 ## 2026-11-17 — Phase 1 complete
 
 ### Built
