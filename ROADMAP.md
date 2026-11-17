@@ -124,7 +124,7 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Verified: loopback tests (right key / wrong key / plaintext), end-to-end with Simulator (right key connects, `nc` attacker rejected while phone stays connected, wrong key rejected and shown in UI)
 - [x] Manual: real iPhone paired by QR and typing works (user-reported)
 
-#### 4b. Connection reliability 🟨
+#### 4b. Connection reliability ✅
 - [x] Heartbeat: iPhone pings every 2 s, Mac answers `pong` (protocol v2); no pong for 5 s → reconnect
 - [x] Mac closes connections silent for 8 s (dead phone)
 - [x] Mac promotes a connection to "active phone" only after TLS **and** `hello` (fixes parallel IPv4/IPv6 attempts replacing each other)
@@ -137,7 +137,7 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Verified with Simulator: Mac crash (reconnect ~1 s after restart), Mac frozen (detected in 5 s, reconnect 0.5 s after resume), background/foreground (reconnect in 34 ms)
 - [x] Manual: lock/unlock phone ✅, switch apps ✅ (user-reported)
 - [x] Manual: close/open Mac lid after fix ✅ (user-reported)
-- [ ] Manual: Wi-Fi off/on on the iPhone
+- [x] Manual: iPhone network off/on: connection moved to peer-to-peer Wi-Fi (awdl0) in ~50 ms, no visible drop ✅ (user-reported)
 
 #### 4c. Accessory bar ⬜
 - [ ] Accessory bar: Esc, Tab, arrows, ⌘A/C/V/Z (clears the phone buffer after keys that change the Mac's state)

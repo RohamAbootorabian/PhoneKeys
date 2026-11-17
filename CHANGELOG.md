@@ -16,6 +16,18 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4b complete
+
+### Built
+- iPhone network off/on (user-reported): typing kept working. Mac log shows the connection closed and re-established over peer-to-peer Wi-Fi (`awdl0`) about 50 ms later, triggered by the path-change reconnect
+- All 4b manual checks passed: lock/unlock, switch apps, lid close/open (after fix), network off/on
+- Merged `phase-4-reliability` into `main`
+
+### Next
+- Phase 4c: accessory bar
+
+---
+
 ## 2026-11-17 — Fix: no reconnect after closing the Mac lid
 
 ### Problem (user-reported)
