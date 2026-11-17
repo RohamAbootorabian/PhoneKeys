@@ -16,6 +16,69 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4b complete
+
+### Built
+- iPhone network off/on (user-reported): typing kept working. Mac log shows the connection closed and re-established over peer-to-peer Wi-Fi (`awdl0`) about 50 ms later, triggered by the path-change reconnect
+- All 4b manual checks passed: lock/unlock, switch apps, lid close/open (after fix), network off/on
+- Merged `phase-4-reliability` into `main`
+
+### Next
+- Phase 4c: accessory bar
+
+---
+
+## 2026-11-17 — Fix: no reconnect after closing the Mac lid
+
+### Problem (user-reported)
+- After closing and opening the lid, the iPhone never reconnected.
+- Mac log: `woke from sleep; restarting server` → `listener failed: Address already in use`. The wake handler cancelled the listener and immediately bound a new one; the old socket still held port 47800, the new listener failed, and nothing retried. Nothing listened until "Start Server" was clicked by hand.
+
+### Built
+- Wake handler no longer restarts a healthy listener (it survives sleep); it only re-opens one that is gone (`ensureListening`)
+- Listener failures now retry every 1 s for as long as the server should be running
+- `allowLocalEndpointReuse` (SO_REUSEADDR) on the listener
+- Verified: with the port held by another process, the agent retried every second and was listening 1 s after the port was released
+
+### Decisions
+- My original wake-restart (Phase 4b) was unnecessary and caused this bug; removed rather than patched
+
+### Also confirmed (user-reported)
+- Lock/unlock iPhone ✅, switch apps and come back ✅
+
+### Retest
+- Lid close/open after the fix: iPhone reconnected on its own ✅ (user-reported)
+
+### Next
+- User tests Wi-Fi off/on
+
+---
+
+## 2026-11-17 — Phase 4b: connection reliability (branch `phase-4-reliability`)
+
+### Built
+- Protocol v2: `pong` message (Mac → iPhone) answering `ping`
+- iPhone: heartbeat every 2 s; no pong for 5 s → reconnect; latency shown in the status bar (yellow above 100 ms)
+- iPhone: retry backoff 0.3/0.6/1.2/2/3 s, reset on success and when the Mac reappears on Bonjour
+- iPhone: disconnect in background, reconnect on foreground; reconnect on network path change or non-viable connection
+- iPhone: red "Not connected: typing isn't sent to the Mac" banner; new `unreachable` state ("Can't reach Mac. Is it awake?") separate from `rejected`
+- Mac: idle watchdog closes connections silent for 8 s; restarts the server after wake from sleep
+- Mac: a connection becomes the active phone only after TLS **and** its `hello`. Before this, the phone's parallel IPv4/IPv6 attempts both authenticated and the second replaced the one the phone kept, causing an extra disconnect
+- Verified (Mac app + Simulator, logs): crash → reconnect ~1 s after restart; freeze → detected in 5 s, reconnect 0.5 s after resume; long freeze → "Can't reach", not "rejected"; background/foreground → reconnect in 34 ms; no duplicate-connection kick
+
+### Plan added
+- Phase 4 split into 4b (reliability), 4c (accessory bar), 4d (latency, launch at login)
+- Latency indicator (4d) done early, since it falls out of ping/pong
+
+### Decisions
+- Text typed while disconnected is not queued (it could land in the wrong window after reconnecting); a red banner makes this visible
+- Handshake timeout no longer means "rejected": a sleeping Mac also times out. Only an explicit TLS error shows the prominent "Pair again"
+
+### Next
+- Real-world use for a day; then 4c accessory bar
+
+---
+
 ## 2026-11-17 — Phase 4a complete
 
 ### Built

@@ -4,9 +4,9 @@ import Foundation
 public let phoneKeysServiceType = "_phonekeys._tcp"
 
 /// Wire protocol version. Bump when the message format changes incompatibly.
-public let phoneKeysProtocolVersion = 1
+public let phoneKeysProtocolVersion = 2   // v2: pong (Mac → iPhone)
 
-/// A message sent from the iPhone to the Mac.
+/// A message on the wire. All are sent iPhone → Mac, except `pong` (Mac → iPhone).
 ///
 /// Encoded as JSON with a `type` discriminator, e.g.
 /// `{"type":"edit","delete":3,"insert":"سلام"}`.
@@ -19,8 +19,10 @@ public enum Message: Equatable, Sendable {
     case key(Key, mods: [Modifier])
     /// The caret moved on the phone by `dx` characters (negative = left).
     case caret(dx: Int)
-    /// Keep-alive / latency probe.
+    /// Keep-alive / latency probe (iPhone → Mac).
     case ping
+    /// Reply to `ping` (Mac → iPhone).
+    case pong
 }
 
 /// A key that is sent as a key press rather than as text.
@@ -52,7 +54,7 @@ extension Message: Codable {
     }
 
     private enum Kind: String, Codable {
-        case hello, edit, key, caret, ping
+        case hello, edit, key, caret, ping, pong
     }
 
     public init(from decoder: Decoder) throws {
@@ -71,6 +73,8 @@ extension Message: Codable {
             self = .caret(dx: try c.decode(Int.self, forKey: .dx))
         case .ping:
             self = .ping
+        case .pong:
+            self = .pong
         }
     }
 
@@ -94,6 +98,8 @@ extension Message: Codable {
             try c.encode(dx, forKey: .dx)
         case .ping:
             try c.encode(Kind.ping, forKey: .type)
+        case .pong:
+            try c.encode(Kind.pong, forKey: .type)
         }
     }
 }

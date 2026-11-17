@@ -32,7 +32,7 @@ Type on the iPhone, text appears live on the Mac — as if the iPhone keyboard w
 | Discovery | Bonjour (`_phonekeys._tcp`) | No IPs or QR codes |
 | Text capture | `textView(_:shouldChangeTextIn:replacementText:)` | Gives exact range + replacement, so autocorrect, predictions, and swipe typing map correctly |
 | Text injection | `CGEventKeyboardSetUnicodeString` | Any Unicode (Persian, ZWNJ, emoji) regardless of Mac's input source |
-| Wire format | NDJSON: one JSON message per line, TCP port 47800 | Easy to debug; testable with `nc` |
+| Wire format | NDJSON: one JSON message per line, TCP port 47800; protocol v2 adds `pong` (Mac → iPhone) | Easy to debug |
 | Distribution | Xcode direct install (free Apple ID, re-sign every 7 days) | Paid account optional later |
 | Mac app sandbox | Non-sandboxed | Posting CGEvents requires it; personal use, not App Store |
 | Project file | XcodeGen (`project.yml`); `.xcodeproj` not committed | Readable config, clean diffs, no pbxproj merge conflicts |
@@ -124,11 +124,27 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Verified: loopback tests (right key / wrong key / plaintext), end-to-end with Simulator (right key connects, `nc` attacker rejected while phone stays connected, wrong key rejected and shown in UI)
 - [x] Manual: real iPhone paired by QR and typing works (user-reported)
 
-#### 4b–4d. Remaining
-- [ ] Accessory bar: Enter, Tab, Esc, arrows, ⌘A/C/V/Z
-- [ ] Auto-reconnect (Wi-Fi drops, app backgrounded, Mac sleeps)
-- [ ] Latency indicator (ping/pong)
-- [ ] Mac agent launches at login
+#### 4b. Connection reliability ✅
+- [x] Heartbeat: iPhone pings every 2 s, Mac answers `pong` (protocol v2); no pong for 5 s → reconnect
+- [x] Mac closes connections silent for 8 s (dead phone)
+- [x] Mac promotes a connection to "active phone" only after TLS **and** `hello` (fixes parallel IPv4/IPv6 attempts replacing each other)
+- [x] Retry backoff 0.3 → 0.6 → 1.2 → 2 → 3 s; immediate retry when the Mac reappears on Bonjour
+- [x] iPhone disconnects cleanly in background, reconnects instantly on foreground
+- [x] iPhone reconnects on network path change (Wi-Fi switch) and when the connection becomes non-viable
+- [x] Mac re-opens the listener after wake only if it died; a failed listener retries every 1 s; port reuse enabled (fixes "no reconnect after lid close")
+- [x] Offline banner: "Not connected: typing isn't sent to the Mac"
+- [x] Separate "Can't reach Mac (asleep?)" state vs "Mac didn't accept this iPhone"
+- [x] Verified with Simulator: Mac crash (reconnect ~1 s after restart), Mac frozen (detected in 5 s, reconnect 0.5 s after resume), background/foreground (reconnect in 34 ms)
+- [x] Manual: lock/unlock phone ✅, switch apps ✅ (user-reported)
+- [x] Manual: close/open Mac lid after fix ✅ (user-reported)
+- [x] Manual: iPhone network off/on: connection moved to peer-to-peer Wi-Fi (awdl0) in ~50 ms, no visible drop ✅ (user-reported)
+
+#### 4c. Accessory bar ⬜
+- [ ] Accessory bar: Esc, Tab, arrows, ⌘A/C/V/Z (clears the phone buffer after keys that change the Mac's state)
+
+#### 4d. Small things
+- [x] Latency indicator (from ping/pong; yellow above 100 ms)
+- [ ] Mac agent launches at login (move app to /Applications)
 
 **Done when:** a full day of normal use with no manual reconnects and no stray/missing characters.
 
@@ -146,7 +162,7 @@ Order: security → reliability → accessory bar → latency + launch at login.
 |---|---|
 | Some apps handle injected Unicode oddly (e.g. Electron, terminals) | Test matrix in Phase 1; fallback to per-character events |
 | Caret desync between phone buffer and Mac field (e.g. user clicks elsewhere on Mac) | Keep phone buffer short; "clear buffer" button; caret sync via arrows only |
-| iOS kills the connection when app backgrounds | Reconnect on foreground; keep app foreground while typing |
+| iOS kills the connection when app backgrounds | ✅ Clean disconnect in background, instant reconnect on foreground (4b) |
 | Free Apple ID: app expires every 7 days | Re-run from Xcode, or buy developer account |
 | Anyone on the same Wi-Fi could type on the Mac | ✅ Solved in Phase 4a: QR pairing + TLS-PSK |
 | Someone sees or photographs the pairing QR code | QR is shown only while pairing and hidden as soon as the phone connects; re-pair to rotate the key |
