@@ -16,6 +16,42 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4c complete
+
+### Built
+- All four modes confirmed in real apps: Chatbot ✅, Messenger ✅, Search ✅, General ✅ (user-reported)
+- Merged `phase-4-modes` into `main`
+
+### Next
+- Phase 4d: accessory bar
+
+---
+
+## 2026-11-17 — Phase 4c: typing modes (branch `phase-4-modes`)
+
+### Built
+- Shared `TypingMode` with four modes and its behavior table; `adapt()` rewrites outgoing messages per mode (newlines → Shift+Enter for messenger/chatbot, → space for search, unchanged for general)
+- 9 new tests (51 total, all passing)
+- iPhone: segmented mode picker under the status bar (stored with `@AppStorage`)
+- iPhone: return key intercepted in send modes (Messenger, Search); keyboard return key label changes per mode (`send`, `search`); auto-capitalization off in Search
+- iPhone: action bar above the keyboard: "New line" (Messenger), "Send" (Chatbot), plus a one-line hint
+- Send = commit any marked text, flush pending edits, press Enter on the Mac, then clear the phone box (all modes except General)
+- Verified in Simulator: Messenger and Chatbot layouts (screenshots)
+
+### Plan added
+- New sub-phase 4c "Typing modes" (requested by the user before the accessory bar); accessory bar moves to 4d, small things to 4e
+- Later idea: auto-select the mode from the Mac's frontmost app
+
+### Decisions
+- Newlines inside messages use Shift+Enter: Telegram, WhatsApp, ChatGPT, and Claude all send on Enter
+- Search replaces newlines with spaces (same length, so the phone/Mac mirror stays aligned)
+- No protocol change: the Mac already supports Enter with modifiers
+
+### Next
+- User tests each mode in its real app
+
+---
+
 ## 2026-11-17 — Phase 4b complete
 
 ### Built

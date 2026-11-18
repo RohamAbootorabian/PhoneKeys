@@ -15,6 +15,9 @@ struct ContentView: View {
     @State private var link = MacLink()
     @State private var clearToken = 0
     @State private var resyncToken = 0
+    @State private var sendToken = 0
+    @State private var newlineToken = 0
+    @AppStorage("typingMode") private var mode: TypingMode = .general
     @State private var saveError: String?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -23,6 +26,7 @@ struct ContentView: View {
             if pairing != nil {
                 VStack(spacing: 0) {
                     StatusBar(link: link, onClear: { clearToken += 1 }, onUnpair: unpair)
+                    ModePicker(mode: $mode)
                     Divider()
                     if !link.isConnected {
                         Label("Not connected: typing isn't sent to the Mac", systemImage: "wifi.slash")
@@ -34,8 +38,17 @@ struct ContentView: View {
                     }
                     MirrorTextView(
                         onMessages: { link.send($0) },
+                        mode: mode,
                         clearToken: clearToken,
-                        resyncToken: resyncToken
+                        resyncToken: resyncToken,
+                        sendToken: sendToken,
+                        newlineToken: newlineToken
+                    )
+                    ModeActionBar(
+                        mode: mode,
+                        isConnected: link.isConnected,
+                        onSend: { sendToken += 1 },
+                        onNewline: { newlineToken += 1 }
                     )
                 }
             } else {
@@ -150,6 +163,75 @@ struct StatusBar: View {
         case .connected: (latencyMilliseconds ?? 0) > 100 ? .yellow : .green
         case .connecting, .searching, .lost, .idle, .unreachable: .orange
         case .rejected, .failed: .red
+        }
+    }
+}
+
+/// Chooses how the app behaves for the Mac app you're typing into.
+struct ModePicker: View {
+    @Binding var mode: TypingMode
+
+    var body: some View {
+        Picker("Mode", selection: $mode) {
+            ForEach(TypingMode.allCases) { m in
+                Text(m.title).tag(m)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+        .accessibilityHint(mode.hint)
+    }
+}
+
+/// Mode-specific buttons that sit just above the keyboard.
+struct ModeActionBar: View {
+    let mode: TypingMode
+    let isConnected: Bool
+    let onSend: () -> Void
+    let onNewline: () -> Void
+
+    var body: some View {
+        if mode.hasSendButton || mode.hasNewlineButton {
+            HStack {
+                if mode.hasNewlineButton {
+                    Button("New line", systemImage: "return", action: onNewline)
+                        .buttonStyle(.bordered)
+                }
+                Spacer()
+                Text(mode.hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if mode.hasSendButton {
+                    Button("Send", systemImage: "paperplane.fill", action: onSend)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!isConnected)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+}
+
+extension TypingMode {
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .messenger: "Messenger"
+        case .chatbot: "Chatbot"
+        case .search: "Search"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .general: "Return = new line"
+        case .messenger: "Return = send"
+        case .chatbot: "Return = new line"
+        case .search: "Return = search"
         }
     }
 }

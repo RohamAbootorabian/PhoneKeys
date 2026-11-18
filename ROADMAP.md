@@ -139,10 +139,20 @@ Order: security → reliability → accessory bar → latency + launch at login.
 - [x] Manual: close/open Mac lid after fix ✅ (user-reported)
 - [x] Manual: iPhone network off/on: connection moved to peer-to-peer Wi-Fi (awdl0) in ~50 ms, no visible drop ✅ (user-reported)
 
-#### 4c. Accessory bar ⬜
+#### 4c. Typing modes ✅
+- [x] `TypingMode` (shared, unit-tested): General / Messenger / Chatbot / Search
+- [x] General: return = new line (Enter); nothing auto-cleared (documents, code)
+- [x] Messenger: return = send (Enter) + clear phone box; "New line" button; newlines typed as Shift+Enter
+- [x] Chatbot: return = new line (Shift+Enter, so a half-written prompt isn't sent); "Send" button = Enter + clear phone box
+- [x] Search: return = search (Enter) + clear phone box; no auto-capitalization; newlines become spaces
+- [x] Same newline rule for pasted text; segmented mode picker, remembered between launches
+- [x] Manual: all four modes work in their apps (user-reported)
+- Later idea: switch mode automatically based on the Mac's frontmost app
+
+#### 4d. Accessory bar ⬜
 - [ ] Accessory bar: Esc, Tab, arrows, ⌘A/C/V/Z (clears the phone buffer after keys that change the Mac's state)
 
-#### 4d. Small things
+#### 4e. Small things
 - [x] Latency indicator (from ping/pong; yellow above 100 ms)
 - [ ] Mac agent launches at login (move app to /Applications)
 
