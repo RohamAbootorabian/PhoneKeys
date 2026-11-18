@@ -16,6 +16,17 @@ Entry format:
 
 ---
 
+## 2026-11-17 — Phase 4c complete
+
+### Built
+- All four modes confirmed in real apps: Chatbot ✅, Messenger ✅, Search ✅, General ✅ (user-reported)
+- Merged `phase-4-modes` into `main`
+
+### Next
+- Phase 4d: accessory bar
+
+---
+
 ## 2026-11-17 — Phase 4c: typing modes (branch `phase-4-modes`)
 
 ### Built
